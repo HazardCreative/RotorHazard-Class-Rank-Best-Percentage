@@ -137,14 +137,14 @@ def rank_best_pct_rounds(rhapi, race_class, args):
         # Format as "{round} > {time} ({laps})" for each individual race time
         # Wrap in div with styling for better column width control and right alignment with padding
         if round_times:
-            times_content = '<br>'.join([f"{round_num} > {time} ({laps})" for round_num, _, time, laps in round_times])
-            new_pilot_result['best_round_times'] = f'<div style="min-width: 200px; max-width: 300px; word-wrap: break-word; text-align: right; padding-right: 10px;">{times_content}</div>'
+            times_content = '<br />'.join([f"{round_num}&#x25B8;&#xFE0E;&nbsp;{laps}/{time}" for round_num, _, time, laps in round_times])
+            new_pilot_result['best_round_times'] = f'{times_content}'
         else:
             new_pilot_result['best_round_times'] = ''
         
         if round_times_laps:
-            times_content_laps = '<br>'.join([f"{round_num} > {time} ({laps})" for round_num, _, time, laps in round_times_laps])
-            new_pilot_result['best_round_times_laps'] = f'<div style="min-width: 200px; max-width: 300px; word-wrap: break-word; text-align: right; padding-right: 10px;">{times_content_laps}</div>'
+            times_content_laps = '<br />'.join([f"{round_num}&#x25B8;&#xFE0E;&nbsp;{laps}/{time}" for round_num, _, time, laps in round_times_laps])
+            new_pilot_result['best_round_times_laps'] = f'{times_content_laps}'
         else:
             new_pilot_result['best_round_times_laps'] = ''
 
@@ -165,6 +165,7 @@ def rank_best_pct_rounds(rhapi, race_class, args):
         last_rank_laps = 0
         last_rank_time = 0
         leader_time = None
+        leader_laps = None
         
         for i, row in enumerate(leaderboard, start=1):
             pos = i
@@ -179,56 +180,56 @@ def rank_best_pct_rounds(rhapi, race_class, args):
             # Store leader's time (first position with valid time)
             if leader_time is None and pos == 1 and row['total_time_laps_raw'] and row['total_time_laps_raw'] > 0:
                 leader_time = row['total_time_laps_raw']
+                leader_laps = row['laps']
         
         # Add delta times for non-leaders
         for row in leaderboard:
             if row['position'] != 1 and row['total_time_laps_raw'] and row['total_time_laps_raw'] > 0 and leader_time:
                 delta_raw = row['total_time_laps_raw'] - leader_time
+                delta_laps = leader_laps - row['laps']
                 if delta_raw > 0:  # Only show positive deltas
-                    # Determine time units: RotorHazard stores times in milliseconds
-                    # Race times are typically 30-600 seconds = 30000-600000 milliseconds
-                    # If leader_time > 1000, it's likely in milliseconds, otherwise seconds
-                    if leader_time > 1000:
-                        # Times are in milliseconds, convert to seconds
-                        delta = delta_raw / 1000.0
+                    if delta_laps > 0:
+                        row['total_time_laps'] = f"{row['total_time_laps']}<br /><small>+{str(delta_laps)} {rhapi.__('laps')}</small>"
                     else:
-                        # Times are in seconds (unlikely but handle for safety)
-                        delta = delta_raw
-                    
-                    # Format as +ss:mm (seconds:centiseconds)
-                    # Ensure delta is positive and reasonable
-                    if delta > 0:
-                        seconds = int(delta)
-                        fractional = delta - seconds
-                        centiseconds = int(round(fractional * 100))
-                        # Handle centiseconds overflow
-                        if centiseconds >= 100:
-                            seconds += centiseconds // 100
-                            centiseconds = centiseconds % 100
-                        elif centiseconds < 0:
-                            # Shouldn't happen, but safety check
-                            centiseconds = 0
-                        delta_str = f"+{seconds}:{centiseconds:02d}"
-                        row['total_time_laps'] = row['total_time_laps'] + '<br><span style="font-size: 0.85em;">' + delta_str + '</span>'
+                        # Determine time units: RotorHazard stores times in milliseconds
+                        # Race times are typically 30-600 seconds = 30000-600000 milliseconds
+                        # If leader_time > 1000, it's likely in milliseconds, otherwise seconds
+                        if leader_time > 1000:
+                            # Times are in milliseconds, convert to seconds
+                            delta = delta_raw / 1000.0
+                        else:
+                            # Times are in seconds (unlikely but handle for safety)
+                            delta = delta_raw
+
+                        # Format as +ss:mm (seconds:centiseconds)
+                        # Ensure delta is positive and reasonable
+                        if delta > 0:
+                            seconds = int(delta)
+                            fractional = delta - seconds
+                            centiseconds = int(round(fractional * 100))
+                            # Handle centiseconds overflow
+                            if centiseconds >= 100:
+                                seconds += centiseconds // 100
+                                centiseconds = centiseconds % 100
+                            elif centiseconds < 0:
+                                # Shouldn't happen, but safety check
+                                centiseconds = 0
+                            delta_str = f"+{seconds}:{centiseconds:02d}"
+                            row['total_time_laps'] = f"{row['total_time_laps']}<br /><small>{delta_str}</small>"
 
         meta = {
             'rank_fields': [{
                 'name': 'laps',
-                'label': "Laps",
-                'class': 'text-center'
+                'label': "Laps"
             },{
                 'name': 'total_time_laps',
-                'label': "Total",
-                'class': 'text-center'
+                'label': "Total"
             },{
                 'name': 'starts',
-                'label': "Starts",
-                'class': 'text-center'
+                'label': "Starts"
             },{
                 'name': 'best_round_times_laps',
-                'label': "Best Round Times",
-                'class': 'text-right',
-                'style': 'min-width: 200px; max-width: 300px; padding-right: 10px;'
+                'label': "Best Round Times"
             }]
         }
 
@@ -244,6 +245,7 @@ def rank_best_pct_rounds(rhapi, race_class, args):
         last_rank_laps = 0
         last_rank_time = 0
         leader_time = None
+        leader_laps = None
         
         for i, row in enumerate(leaderboard, start=1):
             pos = i
@@ -258,56 +260,56 @@ def rank_best_pct_rounds(rhapi, race_class, args):
             # Store leader's time (first position with valid time)
             if leader_time is None and pos == 1 and row['total_time_raw'] and row['total_time_raw'] > 0:
                 leader_time = row['total_time_raw']
+                leader_laps = row['laps']
         
         # Add delta times for non-leaders
         for row in leaderboard:
             if row['position'] != 1 and row['total_time_raw'] and row['total_time_raw'] > 0 and leader_time:
                 delta_raw = row['total_time_raw'] - leader_time
+                delta_laps = leader_laps - row['laps']
                 if delta_raw > 0:  # Only show positive deltas
-                    # Determine time units: RotorHazard stores times in milliseconds
-                    # Race times are typically 30-600 seconds = 30000-600000 milliseconds
-                    # If leader_time > 1000, it's likely in milliseconds, otherwise seconds
-                    if leader_time > 1000:
-                        # Times are in milliseconds, convert to seconds
-                        delta = delta_raw / 1000.0
+                    if delta_laps > 0:
+                        row['total_time'] = f"{row['total_time']}<br /><small>+{str(delta_laps)} {rhapi.__('laps')}</small>"
                     else:
-                        # Times are in seconds (unlikely but handle for safety)
-                        delta = delta_raw
-                    
-                    # Format as +ss:mm (seconds:centiseconds)
-                    # Ensure delta is positive and reasonable
-                    if delta > 0:
-                        seconds = int(delta)
-                        fractional = delta - seconds
-                        centiseconds = int(round(fractional * 100))
-                        # Handle centiseconds overflow
-                        if centiseconds >= 100:
-                            seconds += centiseconds // 100
-                            centiseconds = centiseconds % 100
-                        elif centiseconds < 0:
-                            # Shouldn't happen, but safety check
-                            centiseconds = 0
-                        delta_str = f"+{seconds}:{centiseconds:02d}"
-                        row['total_time'] = row['total_time'] + '<br><span style="font-size: 0.85em;">' + delta_str + '</span>'
+                        # Determine time units: RotorHazard stores times in milliseconds
+                        # Race times are typically 30-600 seconds = 30000-600000 milliseconds
+                        # If leader_time > 1000, it's likely in milliseconds, otherwise seconds
+                        if leader_time > 1000:
+                            # Times are in milliseconds, convert to seconds
+                            delta = delta_raw / 1000.0
+                        else:
+                            # Times are in seconds (unlikely but handle for safety)
+                            delta = delta_raw
+
+                        # Format as +ss:mm (seconds:centiseconds)
+                        # Ensure delta is positive and reasonable
+                        if delta > 0:
+                            seconds = int(delta)
+                            fractional = delta - seconds
+                            centiseconds = int(round(fractional * 100))
+                            # Handle centiseconds overflow
+                            if centiseconds >= 100:
+                                seconds += centiseconds // 100
+                                centiseconds = centiseconds % 100
+                            elif centiseconds < 0:
+                                # Shouldn't happen, but safety check
+                                centiseconds = 0
+                            delta_str = f"+{seconds}:{centiseconds:02d}"
+                            row['total_time'] = f"{row['total_time']}<br><small>{delta_str}</small>"
 
         meta = {
             'rank_fields': [{
                 'name': 'laps',
-                'label': "Laps",
-                'class': 'text-center'
+                'label': "Laps"
             },{
                 'name': 'total_time',
-                'label': "Total",
-                'class': 'text-center'
+                'label': "Total"
             },{
                 'name': 'starts',
-                'label': "Starts",
-                'class': 'text-center'
+                'label': "Starts"
             },{
                 'name': 'best_round_times',
-                'label': "Best Round Times",
-                'class': 'text-right',
-                'style': 'min-width: 200px; max-width: 300px; padding-right: 10px;'
+                'label': "Best Round Times"
             }]
         }
 
